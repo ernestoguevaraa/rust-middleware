@@ -10,8 +10,8 @@ pub enum AppError {
     BadRequest(String),
     #[error("Storage error: {0}")]
     Storage(String),
-    #[error("Internal error")]
-    Internal,
+    #[error("Internal error: {0}")]
+    Internal(String),
 }
 
 #[derive(Serialize)]
@@ -25,7 +25,7 @@ impl IntoResponse for AppError {
             AppError::NotFound => (StatusCode::NOT_FOUND, self.to_string()),
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, self.to_string()),
             AppError::Storage(_) => (StatusCode::INTERNAL_SERVER_ERROR, self.to_string()),
-            AppError::Internal => (StatusCode::INTERNAL_SERVER_ERROR, self.to_string()),
+            AppError::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, self.to_string()),
         };
         (status, Json(ErrorBody { error: msg })).into_response()
     }
@@ -48,7 +48,7 @@ mod tests {
         assert_eq!(status_of(AppError::NotFound), StatusCode::NOT_FOUND);
         assert_eq!(status_of(AppError::BadRequest("x".into())), StatusCode::BAD_REQUEST);
         assert_eq!(status_of(AppError::Storage("io".into())), StatusCode::INTERNAL_SERVER_ERROR);
-        assert_eq!(status_of(AppError::Internal), StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(status_of(AppError::Internal("abc".into())), StatusCode::INTERNAL_SERVER_ERROR);
     }
 
 }
