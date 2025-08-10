@@ -5,6 +5,7 @@ use rust_decimal::Decimal;
 pub struct Product {
     pub name: String,
     pub sku: String,
+   #[serde(with = "rust_decimal::serde::float")]
     pub price: Decimal,
     pub stock: u32,
 }
