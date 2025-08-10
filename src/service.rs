@@ -38,7 +38,7 @@ impl ProductService {
         if let Some(stock) = upd.stock {
             // allow zero
             if stock > u32::MAX {
-                // unreachable but illustrative
+                // unreachable 
                 return Err(AppError::BadRequest("stock too large".into()));
             }
         }

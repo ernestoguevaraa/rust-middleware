@@ -60,8 +60,7 @@ impl Settings {
 mod tests {
     use super::*;
     use serial_test::serial;
-    use std::{env, fs};
-    use tempfile::NamedTempFile;
+    use std::env;
 
     #[test]
     fn merge_defaults_when_nothing_given() {

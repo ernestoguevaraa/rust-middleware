@@ -1,6 +1,6 @@
 use axum::{
     extract::{Path, State},
-    routing::{get, patch},
+    routing::get,
     Json, Router,
 };
 use serde::Deserialize;

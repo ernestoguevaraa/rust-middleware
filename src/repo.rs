@@ -35,15 +35,6 @@ impl Repository {
         guard.values().filter(|p| p.stock == 0).cloned().collect()
     }
 
-    pub async fn upsert(&self, product: Product) -> AppResult<Product> {
-        {
-            let mut guard = self.map.write().await;
-            guard.insert(product.sku.clone(), product.clone());
-        }
-        self.persist().await?;
-        Ok(product)
-    }
-
     pub async fn update<F>(&self, sku: &str, mut f: F) -> AppResult<Product>
     where
         F: FnMut(&mut Product),
@@ -64,7 +55,7 @@ impl Repository {
         drop(guard);
 
         let list = json!({ "products": products });
-        let pretty = serde_json::to_string_pretty(&list).map_err(|e| AppError::Internal)?;
+        let pretty = serde_json::to_string_pretty(&list).map_err(|e | AppError::Internal(e.to_string()))?;
 
         let tmp_path = self.file.with_extension("json.tmp");
         fs::write(&tmp_path, pretty).await.map_err(|e| AppError::Storage(e.to_string()))?;
@@ -112,23 +103,6 @@ mod tests {
         let oos = rt.block_on(async { repo.list_out_of_stock().await });
         assert_eq!(oos.len(), 1);
         assert_eq!(oos[0].sku, "A1");
-    }
-
-    #[test]
-    fn upsert_persists() {
-        let data = json!({"products":[{"name":"A","sku":"A1","price":1.0,"stock":0}]});
-        let (rt, repo, file) = bootstrap_repo(data);
-
-        rt.block_on(async {
-            let _ = repo.upsert(Product {
-                name: "B".into(), sku: "B1".into(), price: dec!(2.5), stock: 10
-            }).await.unwrap();
-
-            // Reload from disk to ensure atomic persist happened
-            let bytes = fs::read(file.path()).await.unwrap();
-            let list: ProductList = serde_json::from_slice(&bytes).unwrap();
-            assert!(list.products.iter().any(|p| p.sku == "B1" && p.stock == 10));
-        });
     }
 
     #[test]
