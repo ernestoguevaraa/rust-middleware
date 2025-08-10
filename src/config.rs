@@ -55,3 +55,42 @@ impl Settings {
         Ok(Self { file, port })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serial_test::serial;
+    use std::{env, fs};
+    use tempfile::NamedTempFile;
+
+    #[test]
+    fn merge_defaults_when_nothing_given() {
+        let cli = Cli::parse_from(["prog"]);
+        let fc = FileConfig { file: None, port: None };
+        let s = Settings::merge(&cli, fc).unwrap();
+        assert_eq!(s.file, "products.json");
+        assert_eq!(s.port, 8080);
+    }
+
+    #[test]
+    fn merge_cli_overrides_file() {
+        let cli = Cli::parse_from(["prog", "--file", "A.json", "--port", "9999"]);
+        let fc = FileConfig { file: Some("B.json".into()), port: Some(1234) };
+        let s = Settings::merge(&cli, fc).unwrap();
+        assert_eq!(s.file, "A.json");
+        assert_eq!(s.port, 9999);
+    }
+
+    // Use serial to avoid env var races with other tests
+    #[test]
+    #[serial]
+    fn env_vars_are_loaded() {
+        env::set_var("APP__FILE", "env.json");
+        env::set_var("APP__PORT", "7777");
+        let fc = FileConfig::load(None).unwrap();
+        env::remove_var("APP__FILE");
+        env::remove_var("APP__PORT");
+        assert_eq!(fc.file.as_deref(), Some("env.json"));
+        assert_eq!(fc.port, Some(7777));
+    }
+}

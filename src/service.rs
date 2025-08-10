@@ -54,37 +54,53 @@ impl ProductService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::Product;
     use crate::repo::Repository;
-    use std::{collections::HashMap, path::PathBuf};
-    use tempfile::NamedTempFile;
-    use tokio::runtime::Runtime;
     use serde_json::json;
     use std::io::Write;
+    use tempfile::NamedTempFile;
+    use tokio::runtime::Runtime;
     use rust_decimal::dec;
 
-    #[test]
-    fn update_logic_works() {
+    fn svc_with(json: serde_json::Value) -> (Runtime, ProductService, NamedTempFile) {
         let rt = Runtime::new().unwrap();
+        let mut tf = NamedTempFile::new().unwrap();
+        write!(tf, "{}", serde_json::to_string(&json).unwrap()).unwrap();
+        let repo = rt.block_on(async { Repository::load_from_file(tf.path()).await.unwrap() });
+        (rt, ProductService::new(repo), tf)
+    }
+
+    #[test]
+    fn update_logic_ok_and_oos_list() {
+        let (rt, svc, _) = svc_with(json!({"products":[{"name":"N1","sku":"S1","price":10.0,"stock":5}]}));
         rt.block_on(async {
-            // Prepare temp JSON file
-            let mut tf = NamedTempFile::new().unwrap();
-            let data = json!({
-                "products": [
-                    {"name":"N1","sku":"S1","price":10.0,"stock":5}
-                ]
-            });
-            write!(tf, "{}", serde_json::to_string(&data).unwrap()).unwrap();
-            let repo = Repository::load_from_file(tf.path()).await.unwrap();
-            let svc = ProductService::new(repo);
-            // Update
             let p = svc.update("S1", UpdateProduct{price: Some(dec!(12.5)), stock: Some(0)}).await.unwrap();
             assert_eq!(p.price, dec!(12.5));
             assert_eq!(p.stock, 0);
-            // OOS list includes S1
             let oos = svc.list_oos().await;
             assert_eq!(oos.len(), 1);
             assert_eq!(oos[0].sku, "S1");
         });
     }
+
+    #[test]
+    fn update_rejects_no_fields() {
+        let (rt, svc, _) = svc_with(json!({"products":[{"name":"N1","sku":"S1","price":10.0,"stock":5}]}));
+        let err = rt.block_on(async { svc.update("S1", UpdateProduct::default()).await.err().unwrap() });
+        match err { AppError::BadRequest(msg) => assert!(msg.contains("Nothing")), _ => panic!("wrong error"), }
+    }
+
+    #[test]
+    fn update_rejects_negative_price() {
+        let (rt, svc, _) = svc_with(json!({"products":[{"name":"N1","sku":"S1","price":10.0,"stock":5}]}));
+        let err = rt.block_on(async { svc.update("S1", UpdateProduct{ price: Some(dec!(-1.0)), stock: None }).await.err().unwrap() });
+        match err { AppError::BadRequest(msg) => assert!(msg.contains("price")), _ => panic!("wrong error"), }
+    }
+
+    #[test]
+    fn get_propagates_not_found() {
+        let (rt, svc, _) = svc_with(json!({"products":[{"name":"N1","sku":"S1","price":10.0,"stock":5}]}));
+        let err = rt.block_on(async { svc.get("NOPE").await.err().unwrap() });
+        matches!(err, AppError::NotFound);
+    }
 }
+

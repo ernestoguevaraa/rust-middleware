@@ -32,3 +32,23 @@ impl IntoResponse for AppError {
 }
 
 pub type AppResult<T> = Result<T, AppError>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::StatusCode;
+
+    fn status_of(err: AppError) -> StatusCode {
+        let resp = err.into_response();
+        resp.status()
+    }
+
+    #[test]
+    fn maps_to_expected_status_codes() {
+        assert_eq!(status_of(AppError::NotFound), StatusCode::NOT_FOUND);
+        assert_eq!(status_of(AppError::BadRequest("x".into())), StatusCode::BAD_REQUEST);
+        assert_eq!(status_of(AppError::Storage("io".into())), StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(status_of(AppError::Internal), StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+}
