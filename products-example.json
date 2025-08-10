@@ -1,0 +1,7 @@
+{
+  "products": [
+    { "name": "Basic T-Shirt", "sku": "TSHIRT-001", "price": 9.99, "stock": 15 },
+    { "name": "Hoodie", "sku": "HOOD-002", "price": 29.5, "stock": 0 },
+    { "name": "Cap", "sku": "CAP-003", "price": 12.0, "stock": 7 }
+  ]
+}
