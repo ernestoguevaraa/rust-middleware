@@ -1,12 +1,6 @@
 {
   "products": [
     {
-      "name": "Basic T-Shirt",
-      "price": 10.49,
-      "sku": "TSHIRT-001",
-      "stock": 20
-    },
-    {
       "name": "Hoodie",
       "price": 29.5,
       "sku": "HOOD-002",
@@ -17,6 +11,12 @@
       "price": 12.0,
       "sku": "CAP-003",
       "stock": 7
+    },
+    {
+      "name": "Basic T-Shirt",
+      "price": 9.99,
+      "sku": "TSHIRT-001",
+      "stock": 15
     }
   ]
 }
