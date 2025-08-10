@@ -1,8 +1,10 @@
 use crate::{error::{AppError, AppResult}, models::Product, repo::Repository};
+use rust_decimal::Decimal;
+use rust_decimal::dec;
 
 #[derive(Debug, Clone, Default)]
 pub struct UpdateProduct {
-    pub price: Option<f64>,
+    pub price: Option<Decimal>,
     pub stock: Option<u32>,
 }
 
@@ -29,7 +31,7 @@ impl ProductService {
             return Err(AppError::BadRequest("Nothing to update".into()));
         }
         if let Some(price) = upd.price {
-            if !price.is_finite() || price < 0.0 {
+            if price < dec!(0.0) {
                 return Err(AppError::BadRequest("price must be >= 0".into()));
             }
         }
@@ -59,6 +61,7 @@ mod tests {
     use tokio::runtime::Runtime;
     use serde_json::json;
     use std::io::Write;
+    use rust_decimal::dec;
 
     #[test]
     fn update_logic_works() {
@@ -75,8 +78,8 @@ mod tests {
             let repo = Repository::load_from_file(tf.path()).await.unwrap();
             let svc = ProductService::new(repo);
             // Update
-            let p = svc.update("S1", UpdateProduct{price: Some(12.5), stock: Some(0)}).await.unwrap();
-            assert_eq!(p.price, 12.5);
+            let p = svc.update("S1", UpdateProduct{price: Some(dec!(12.5)), stock: Some(0)}).await.unwrap();
+            assert_eq!(p.price, dec!(12.5));
             assert_eq!(p.stock, 0);
             // OOS list includes S1
             let oos = svc.list_oos().await;

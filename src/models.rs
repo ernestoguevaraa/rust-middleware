@@ -1,10 +1,11 @@
 use serde::{Deserialize, Serialize};
+use rust_decimal::Decimal;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Product {
     pub name: String,
     pub sku: String,
-    pub price: f64, // NOTE: for real money use rust_decimal
+    pub price: Decimal,
     pub stock: u32,
 }
 

@@ -5,6 +5,7 @@ use axum::{
 };
 use serde::Deserialize;
 use std::sync::Arc;
+use rust_decimal::Decimal;
 
 use crate::{
     error::{AppResult},
@@ -20,7 +21,7 @@ pub struct AppState {
 #[derive(Deserialize)]
 pub struct PatchBody {
     #[serde(default)]
-    price: Option<f64>,
+    price: Option<Decimal>,
     #[serde(default)]
     stock: Option<u32>,
 }
